@@ -1,0 +1,41 @@
+# Reusable GitLab CI template for rollsafe.
+# Copy into .gitlab-ci.yml or include via remote URL.
+
+rollsafe:
+  stage: test
+  image: golang:1.24-alpine
+  variables:
+    GIT_DEPTH: 0
+    ROLLSAFE_MIGRATIONS: "migrations"
+    ROLLSAFE_DIALECT: "auto"
+    ROLLSAFE_STRICT: "false"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - "**/*.sql"
+  before_script:
+    - apk add --no-cache git
+    - go install github.com/phuchautea/rollsafe/cmd/rollsafe@latest
+  script:
+    - git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - |
+      STRICT_ARG=""
+      if [ "$ROLLSAFE_STRICT" = "true" ]; then
+        STRICT_ARG="--strict"
+      fi
+      # Emit GitLab Code Quality report for inline MR annotations, then run text output for job logs and exit status.
+      rollsafe check \
+        --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" \
+        --migrations "$ROLLSAFE_MIGRATIONS" \
+        --dialect "$ROLLSAFE_DIALECT" \
+        $STRICT_ARG \
+        --format gitlab > gl-code-quality-report.json || true
+      rollsafe check \
+        --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" \
+        --migrations "$ROLLSAFE_MIGRATIONS" \
+        --dialect "$ROLLSAFE_DIALECT" \
+        $STRICT_ARG
+  artifacts:
+    when: always
+    reports:
+      codequality: gl-code-quality-report.json

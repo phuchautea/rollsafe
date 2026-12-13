@@ -17,6 +17,7 @@ const (
 	FormatJSON     Format = "json"
 	FormatSARIF    Format = "sarif"
 	FormatMarkdown Format = "markdown"
+	FormatGitLab   Format = "gitlab"
 )
 
 // Render writes the evaluation result to w in the requested format.
@@ -30,8 +31,10 @@ func Render(w io.Writer, res engine.Result, format Format, version string) error
 		return renderSARIF(w, res, version)
 	case FormatMarkdown:
 		return renderMarkdown(w, res)
+	case FormatGitLab:
+		return renderGitLab(w, res)
 	default:
-		return fmt.Errorf("unsupported format %q (expected text, json, sarif, or markdown)", format)
+		return fmt.Errorf("unsupported format %q (expected text, json, sarif, markdown, or gitlab)", format)
 	}
 }
 

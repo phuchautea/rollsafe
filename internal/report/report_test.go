@@ -71,4 +71,13 @@ func TestRender_AllFormats(t *testing.T) {
 	if !strings.Contains(buf.String(), "| Severity | Rule |") || !strings.Contains(buf.String(), "<details>") {
 		t.Errorf("unexpected markdown output:\n%s", buf.String())
 	}
+
+	buf.Reset()
+	if err := Render(&buf, res, FormatGitLab, "0.1.0"); err != nil {
+		t.Fatalf("gitlab render failed: %v", err)
+	}
+	var gl []gitlabIssue
+	if err := json.Unmarshal(buf.Bytes(), &gl); err != nil || len(gl) != 1 || gl[0].CheckName != "RS001" || gl[0].Severity != "blocker" {
+		t.Errorf("unexpected gitlab output: %v\n%s", err, buf.String())
+	}
 }

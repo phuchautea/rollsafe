@@ -98,7 +98,7 @@ func GetUser() string {
 		t.Fatalf("unexpected finding: %+v", f)
 	}
 
-	for _, fmtName := range []string{"text", "sarif", "markdown"} {
+	for _, fmtName := range []string{"text", "sarif", "markdown", "gitlab"} {
 		stdout.Reset()
 		stderr.Reset()
 		c := run([]string{"check", "--dir", repo, "--base", "main", "--format", fmtName}, &stdout, &stderr)

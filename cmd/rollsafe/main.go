@@ -18,7 +18,7 @@ import (
 )
 
 // version is overridden at build time via -ldflags "-X main.version=...".
-var version = "0.1.0"
+var version = "0.2.0"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
@@ -109,7 +109,7 @@ func runCheck(args []string, stdout, stderr io.Writer) int {
 		configFlag   = fs.String("config", ".rollsafe.yml", "Path to config file (relative to --dir if not absolute)")
 		baseFlag     = fs.String("base", "", "Git ref representing code currently running in production (e.g. origin/main)")
 		dialectFlag  = fs.String("dialect", "", "SQL dialect: auto | postgres | mysql | tsql | sqlite")
-		formatFlag   = fs.String("format", "text", "Output format: text | json | sarif | markdown")
+		formatFlag   = fs.String("format", "text", "Output format: text | json | sarif | markdown | gitlab")
 		strictFlag   = fs.Bool("strict", false, "Treat warnings (e.g. RS006 lock hazards) as blocking errors")
 		includeTests = fs.Bool("include-tests", false, "Also scan test files for schema references")
 		noGit        = fs.Bool("no-git", false, "Scan all SQL files under --migrations against the current directory without git")

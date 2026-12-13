@@ -14,7 +14,7 @@ Cross-check breaking DDL changes in a pull request against both production code 
 - **Dual-snapshot git analysis** - reads production code via `git cat-file --batch` alongside `HEAD` to distinguish `ROLLING_BREAK` from `BROKEN_HEAD`.
 - **Table-aware code & ORM scanning** - matches raw SQL (with table aliases) plus Go (`db`/`gorm`/`bun`), Prisma, Drizzle, TypeORM, EF Core, Laravel Eloquent, SQLAlchemy, and Django without false positives on common column names.
 - **Multi-dialect DDL parser** - handles PostgreSQL, MySQL (`CHANGE`/`MODIFY`/`ALGORITHM=COPY`), T-SQL (`sp_rename`, `ONLINE = ON`), and SQLite (automatically filtering transient table rebuilds).
-- **CI-ready outputs** - renders terminal `text`, `json`, `sarif` (SARIF 2.1.0 for GitHub Code Scanning), and `markdown` PR reports with Expand-Contract remediation steps.
+- **CI-ready outputs** - renders terminal `text`, `json`, `sarif` (GitHub Code Scanning), `gitlab` (GitLab Code Quality MR annotations), and `markdown` reports with Expand-Contract steps.
 
 ## Quick Start
 
@@ -53,10 +53,37 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: phuchautea/rollsafe@v0.1.0
+      - uses: phuchautea/rollsafe@v0.2.0
         with:
           migrations: migrations
 ```
+
+## GitLab CI
+
+```yaml
+rollsafe:
+  stage: test
+  image: golang:1.24-alpine
+  variables:
+    GIT_DEPTH: 0
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - "migrations/**/*.sql"
+  before_script:
+    - apk add --no-cache git
+    - go install github.com/phuchautea/rollsafe/cmd/rollsafe@latest
+  script:
+    - git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - rollsafe check --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" --migrations ./migrations --format gitlab > gl-code-quality-report.json || true
+    - rollsafe check --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" --migrations ./migrations
+  artifacts:
+    when: always
+    reports:
+      codequality: gl-code-quality-report.json
+```
+
+See [templates/gitlab-ci.yml](templates/gitlab-ci.yml) and [Dockerfile](Dockerfile) for a reusable template and a minimal container image.
 
 ## Development
 
