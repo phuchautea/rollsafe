@@ -55,11 +55,11 @@ type Options struct {
 
 // FileFilter returns a path predicate selecting application source files.
 func FileFilter(opts Options) func(relPath string) bool {
-	migPrefixes := make([]string, 0, len(opts.MigrationDirs))
+	migPaths := make([]string, 0, len(opts.MigrationDirs))
 	for _, d := range opts.MigrationDirs {
 		clean := strings.Trim(filepath.ToSlash(filepath.Clean(d)), "/")
 		if clean != "" && clean != "." {
-			migPrefixes = append(migPrefixes, clean+"/")
+			migPaths = append(migPaths, clean)
 		}
 	}
 	ignorePrefixes := make([]string, 0, len(opts.IgnorePaths))
@@ -82,8 +82,9 @@ func FileFilter(opts Options) func(relPath string) bool {
 			}
 		}
 
-		for _, pref := range migPrefixes {
-			if strings.HasPrefix(p, pref) {
+		// Exclude both migration directories and individual SQL files passed via --migrations so they never self-match.
+		for _, mp := range migPaths {
+			if p == mp || strings.HasPrefix(p, mp+"/") {
 				return false
 			}
 		}

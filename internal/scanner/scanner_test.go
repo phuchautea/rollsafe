@@ -111,3 +111,18 @@ func FindInvoice() string {
 		t.Errorf("expected 1 insert ref in internal/user/repo.go, got %+v", insertRefs)
 	}
 }
+
+func TestFileFilter_ExcludesSingleSQLFile(t *testing.T) {
+	filter := FileFilter(Options{
+		MigrationDirs: []string{"scripts/alter_users.sql", "db/migrations"},
+	})
+	if filter("scripts/alter_users.sql") {
+		t.Errorf("expected single SQL input file to be excluded from code scan")
+	}
+	if filter("db/migrations/001_init.sql") {
+		t.Errorf("expected migration directory file to be excluded from code scan")
+	}
+	if !filter("scripts/queries.sql") {
+		t.Errorf("expected other SQL query files in scripts/ to remain scannable")
+	}
+}
