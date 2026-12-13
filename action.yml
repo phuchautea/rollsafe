@@ -1,0 +1,58 @@
+name: "rollsafe"
+description: "Catch SQL migrations that break running code during zero-downtime rolling deploys."
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  base:
+    description: "Git ref representing production code (e.g. origin/main)"
+    required: false
+    default: ""
+  migrations:
+    description: "Comma-separated migration directories"
+    required: false
+    default: ""
+  dialect:
+    description: "SQL dialect: auto | postgres | mysql | tsql"
+    required: false
+    default: "auto"
+  format:
+    description: "Output format: text | json | sarif | markdown"
+    required: false
+    default: "text"
+  strict:
+    description: "Fail on lock warnings (RS006) as well as errors"
+    required: false
+    default: "false"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: "1.24"
+
+    - name: Build rollsafe
+      shell: bash
+      run: |
+        cd "${{ github.action_path }}"
+        CGO_ENABLED=0 go build -o /tmp/rollsafe ./cmd/rollsafe
+
+    - name: Run rollsafe check
+      shell: bash
+      run: |
+        ARGS=(check --dialect "${{ inputs.dialect }}" --format "${{ inputs.format }}")
+        if [ -n "${{ inputs.base }}" ]; then
+          ARGS+=(--base "${{ inputs.base }}")
+        elif [ -n "${{ github.base_ref }}" ]; then
+          ARGS+=(--base "origin/${{ github.base_ref }}")
+        fi
+        if [ -n "${{ inputs.migrations }}" ]; then
+          ARGS+=(--migrations "${{ inputs.migrations }}")
+        fi
+        if [ "${{ inputs.strict }}" = "true" ]; then
+          ARGS+=(--strict)
+        fi
+        /tmp/rollsafe "${ARGS[@]}"

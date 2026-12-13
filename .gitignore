@@ -1,0 +1,16 @@
+# Binaries
+/rollsafe
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+
+# Coverage
+coverage.txt
+coverage.html
+
+# OS / Editor
+.DS_Store
+.idea/
+.vscode/
